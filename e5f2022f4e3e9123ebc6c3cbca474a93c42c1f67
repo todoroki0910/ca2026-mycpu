@@ -1,0 +1,37 @@
+{
+ "schema": 2,
+ "student": "P76151238",
+ "email": "mm3619593@gmail.com",
+ "head": "e5f2022f4e3e9123ebc6c3cbca474a93c42c1f67",
+ "base": "ddd3c480ef7bfac6c2c27e16811d5a9ae24f64bd",
+ "upstream": "ddd3c480ef7bfac6c2c27e16811d5a9ae24f64bd",
+ "files": [
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/CPU.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/DataBus.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/Execute.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionDecode.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionFetch.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/MemoryAccess.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/WriteBack.scala"
+ ],
+ "change_sha256": "4514625c70d9048efbc2a61f262b72ab1b11fa85e183c448558c08310b4b223f",
+ "questions": [
+  {
+   "file": "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionFetch.scala",
+   "line": 60,
+   "exercise": "1.1",
+   "quote": "    pc := io.next_pc",
+   "prompt": "Give one input for which this line matters and the value it produces then. Which test or program of the task fails if the line is wrong, and how?",
+   "answer": "輸入：pc = 0x80000000 的一條會 commit 的 jal x0, 16（redirect.valid = 1，redirect.bits = 0x80000010）。這行把 next_pc 存進 PC register，所以下一個 cycle pc = 0x80000010。\n如果寫錯（例如 pc := pc），PC 永遠停在 0x80000000，CPU 一直重複執行第一條指令。跑整個程式的測試（例如 T1CpuSpec 的 co-sim）會在第 2 筆 retire record 失敗：core 的 pc 是 0x80000000"
+  },
+  {
+   "file": "1-single-cycle/src/main/scala/mycpu/singlecycle/Execute.scala",
+   "line": 81,
+   "exercise": "1.4",
+   "quote": "  io.target_misaligned := transfers && misaligned",
+   "prompt": "What does this line decide, and in which clock cycle does its value matter? Name a signal that reads it.",
+   "answer": "這行決定這條指令會不會發出 instruction-address-misaligned exception：只有在指令真的要跳（jal、jalr，或條件成立的 branch），而且跳躍目標沒有 4-byte 對齊（target 的 bit 1 是 1）時才是 true。\n它在執行這條跳躍指令的同一個 cycle 有影響，因為 T1 是 single-cycle、這條路徑是組合邏輯。\n讀它的訊號：CPU.scala haltCause 裡的 stage_cause(2)。"
+  }
+ ],
+ "answered_at": "2026-12-05T22:01:05+0800"
+}
