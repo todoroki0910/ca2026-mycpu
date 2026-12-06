@@ -47,9 +47,12 @@ class MemoryAccess extends Module {
     val access_data  = Output(UInt(32.W))
   })
 
-  val size   = io.funct3(1, 0)     // 0: a byte, 1: a halfword, 2: a word
-  val bytes  = (1.U << size)(2, 0) // 1, 2 or 4
-  val offset = io.addr(1, 0)       // the byte lane of the first byte
+  // 0: a byte, 1: a halfword, 2: a word
+  val size   = io.funct3(1, 0)
+  // 1, 2 or 4
+  val bytes  = (1.U << size)(2, 0)
+  // the byte lane of the first byte
+  val offset = io.addr(1, 0)
 
   // The four byte lanes of the data port, lane 0 at bits 7..0: whether a store writes the lane,
   // and the byte it puts there.
@@ -67,7 +70,23 @@ class MemoryAccess extends Module {
   // addresses: `lane_strobe(i)` says whether lane i of that word is written, and `lane_data(i)`
   // is the byte that goes there. A lane that is not written may carry anything. A load writes no
   // lane, which is what makes its request a read (`riscv.MemReq`; bootcamp 2.8; handout §T1.4).
-  ?
+  // An address must be a multiple of the access size: any for a byte, even for a halfword,
+  // a multiple of 4 for a word.
+  // Only loads and stores are checked: for other instructions addr is not an address.
+  val aligned = MuxLookup(size, true.B)(
+    Seq(
+      1.U -> (offset(0) === 0.U),
+      2.U -> (offset === 0.U)
+    )
+  )
+  io.misaligned := (io.load || io.store) && !aligned
+
+  // Write `bytes` lanes upward from lane offset; lane i carries byte (i - offset) of rs2.
+  // E.g. sh to 0x1002 (offset 2) writes lanes 2 and 3, wstrb = 1100.
+  for (i <- 0 until 4) {
+    lane_strobe(i) := io.store && (i.U >= offset) && (i.U < (offset +& bytes))
+    lane_data(i)   := rs2_bytes(i.U(2.W) - offset)
+  }
 
   val extend = Module(new riscv.LoadExtend)
   extend.io.funct3 := io.funct3
