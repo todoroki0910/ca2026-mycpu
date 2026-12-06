@@ -35,8 +35,15 @@ class WriteBack extends Module {
   // exactly in a cycle in which the architectural state of some register changes because of
   // this instruction, and the retire record below reports that change (bootcamp 5.4; handout
   // §T1.2 and §T1.7).
-  val value = ?
-  val changes = ?
+  val value = MuxLookup(io.rd_source, io.alu_result)(
+    Seq(
+      RdSource.Load -> io.load_value,
+      RdSource.Link -> io.pc_plus4
+    )
+  )
+  // A register really changes: the instruction completes without halting, writes rd, and rd
+  // is not x0 (x0 is always 0, so writing it changes nothing).
+  val changes = io.commit && io.rd_write && io.rd =/= 0.U
 
   io.reg_wen      := changes
   io.reg_wdata    := value
