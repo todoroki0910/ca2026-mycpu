@@ -34,7 +34,8 @@ class DecodedInst extends Bundle {
   val jalr      = Bool()
   val ecall     = Bool()
   val ebreak    = Bool()
-  val rd_write  = Bool() // the instruction writes register `rd` (which may be x0)
+  // the instruction writes register `rd` (which may be x0)
+  val rd_write  = Bool()
   val rd_source = RdSource()
 }
 
@@ -64,6 +65,8 @@ class InstructionDecode extends Module {
   // 5.4; handout §T1.2). The code of this class compiles, but one line of it breaks this rule:
   // find it with the specs, a retire log or a waveform, fix it, and explain the fix in your
   // report (which run showed it, in which cycle and signal, and why the fix is right).
+  // RISC-V keeps its fields at fixed positions, so they are sliced directly; a field that an
+  // instruction does not have holds garbage, which the control signals keep unused.
   val d = io.decoded
   d.rs1      := io.inst(19, 15)
   d.rs2      := io.inst(24, 20)
@@ -97,6 +100,9 @@ class InstructionDecode extends Module {
   d.ecall  := is_kind(Kind.Ecall)
   d.ebreak := is_kind(Kind.Ebreak)
 
+  // Only ALU instructions, loads, jal and jalr write rd.
+  // rd_source used to select Link only for jal, so jalr fell through to Alu and rd got the
+  // jump target instead of PC + 4; now both jal and jalr select Link.
   d.rd_write  := is_kind(Kind.Alu) || d.load || d.jal || d.jalr
-  d.rd_source := Mux(d.load, RdSource.Load, Mux(d.jal, RdSource.Link, RdSource.Alu))
+  d.rd_source := Mux(d.load, RdSource.Load, Mux(d.jal || d.jalr , RdSource.Link, RdSource.Alu))
 }
