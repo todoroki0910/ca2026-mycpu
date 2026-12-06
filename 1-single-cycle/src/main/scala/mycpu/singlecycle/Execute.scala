@@ -40,6 +40,8 @@ class Execute(mutant: Option[String] = None) extends Module {
   })
   val d = io.decoded
 
+  // ALU: mutant chooses the op at elaboration time (a Scala match, not a hardware mux).
+  // A selects rs1 / PC / 0, B selects rs2 / imm; MEM and write-back use alu_result unchanged.
   val alu = Module(new riscv.Alu)
   alu.io.op := (mutant match {
     case Some("sra")          => Mux(d.alu_op === AluOp.Sra, AluOp.Srl, d.alu_op)
@@ -58,7 +60,8 @@ class Execute(mutant: Option[String] = None) extends Module {
   branch_unit.io.funct3 := branch_funct3
   branch_unit.io.a      := io.rs1_data
   branch_unit.io.b      := io.rs2_data
-  val transfers = Wire(Bool()) // the ISA says control goes to the target, if the target allows it
+  // the ISA says control goes to the target, if the target allows it
+  val transfers = Wire(Bool())
 
   // [CA26: Exercise 1.4] Control transfers: the redirect, and a target that is no instruction address
   // Contract: `redirect.valid` is high in exactly the cycles in which the instruction at `pc`
@@ -66,7 +69,15 @@ class Execute(mutant: Option[String] = None) extends Module {
   // of the branches, and says which instruction raises an instruction-address-misaligned
   // exception and in which case ("Control Transfer Instructions"): `target_misaligned` is that
   // exception. An instruction that raises it passes control nowhere (bootcamp 5.4; handout §T1.3).
-  ?
+  // The target is the ALU output, with bit 0 cleared for jalr; bit 0 is then always 0, so
+  // alignment depends on bit 1 only.
+  transfers := d.jal || d.jalr || (d.branch && branch_unit.io.taken)
+  val target     = Mux(d.jalr, Cat(io.alu_result(31, 1), 0.U(1.W)), io.alu_result)
+  val misaligned = target(1)
+
+  io.target_misaligned := transfers && misaligned
+  io.redirect.valid    := transfers && !misaligned
+  io.redirect.bits     := target
 }
 
 object Execute {
