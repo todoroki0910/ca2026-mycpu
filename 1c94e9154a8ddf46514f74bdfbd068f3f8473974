@@ -1,0 +1,38 @@
+{
+ "schema": 2,
+ "student": "P76151238",
+ "email": "mm3619593@gmail.com",
+ "head": "1c94e9154a8ddf46514f74bdfbd068f3f8473974",
+ "base": "2a82f28e3be68bf21e39e824f5e24833f59ee462",
+ "upstream": "ddd3c480ef7bfac6c2c27e16811d5a9ae24f64bd",
+ "files": [
+  "2-rv32im/src/main/scala/mycpu/rv32im/Decode.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Divider.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Execute.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Multiplier.scala",
+  "software/programs/quiz-arith/routines.S",
+  "software/programs/quiz-enc/routines.S",
+  "software/programs/quiz-nn/routines.S",
+  "software/programs/quiz-sine/routines.S"
+ ],
+ "change_sha256": "d630a6ccef7cd613fe0c5b082c618756ff9f8481fc108e68a0f736acdff2a13a",
+ "questions": [
+  {
+   "file": "2-rv32im/src/main/scala/mycpu/rv32im/Decode.scala",
+   "line": 225,
+   "exercise": "2.1",
+   "quote": "    ControlRow(rdWrite = true, rdSource = Some(ResultSource.Mul), mulOp = Some(op))",
+   "prompt": "Give one input for which this line matters and the value it produces then. Which test or program of the task fails if the line is wrong, and how?",
+   "answer": "Input: mul a0, a1, a2 (word 0x02C58533). Its funct3 is 0, so it uses mulRow.\nThe line gives: rdWrite = 1, rdSource = Mul, mulOp = Mul. The other flags are 0.\nSo the CPU writes a1 * a2 (low 32 bits) into a0.\n\nIf the line is wrong, mul writes a wrong value or nothing:\n- rdSource = Alu: a0 gets the ALU value, not the product.\n- rdWrite = 0: a0 is not written.\n- wrong mulOp: a0 gets the wrong half of the product.\nT2CpuSpec fails at the first mul: the core and the model write different values"
+  },
+  {
+   "file": "software/programs/quiz-arith/routines.S",
+   "line": 159,
+   "exercise": null,
+   "quote": "    srli    t1, a1, 24",
+   "prompt": "What is this instruction for in your routine, and what would one call cost (more or fewer cycles, and why) without it?",
+   "answer": "This line computes t1 = x >> 24. t1 is not 0 exactly when x >= 2^24, and then\nthe next bnez keeps the start bit t0 = 4^15 = 2^30. For a smaller x, the routine\ntries smaller start bits (4^11, 4^7, 4^3), so it does not run stages that can\nnever change the result.\n\nCost: this line and its bnez cost 2 cycles in every call.\nIf I only delete this line, bnez tests an old value in t1, so the start bit can\nbe wrong and the result can be wrong."
+  }
+ ],
+ "answered_at": "2026-12-11T15:29:24+0800"
+}
