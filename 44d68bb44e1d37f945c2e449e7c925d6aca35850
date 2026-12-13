@@ -1,0 +1,33 @@
+{
+ "schema": 2,
+ "student": "P76151238",
+ "email": "mm3619593@gmail.com",
+ "head": "44d68bb44e1d37f945c2e449e7c925d6aca35850",
+ "base": "1c94e9154a8ddf46514f74bdfbd068f3f8473974",
+ "upstream": "ddd3c480ef7bfac6c2c27e16811d5a9ae24f64bd",
+ "files": [
+  "3-csr-trap/src/main/scala/mycpu/csrtrap/CPU.scala",
+  "3-csr-trap/src/main/scala/mycpu/csrtrap/Clint.scala",
+  "3-csr-trap/src/main/scala/mycpu/csrtrap/CsrFile.scala"
+ ],
+ "change_sha256": "bbc59c763a8922dda8513dedc868f743e3b08cdb9f319e23574c600ee250ffcb",
+ "questions": [
+  {
+   "file": "3-csr-trap/src/main/scala/mycpu/csrtrap/CsrFile.scala",
+   "line": 283,
+   "exercise": "3.1",
+   "quote": "  writes := cmd.op === CsrOp.Rw || cmd.rs1 =/= 0.U",
+   "prompt": "What does this line decide, and in which clock cycle does its value matter? Name a signal that reads it.",
+   "answer": "This line decides whether the CSR instruction writes its CSR by the Zicsr rules:\ncsrrw and csrrwi always write; csrrs, csrrc and their immediate forms write only\nwhen the rs1 field (the register number, or the uimm) is not 0. It checks the\nfield, not the value in rs1, so csrr (csrrs rd, csr, x0) only reads.\n\nIts value matters only in the cycle in which the CSR instruction is presented to\nCsrFile (cmd.valid = 1), which in the single-cycle core is the cycle in which the\ninstruction executes.\n\nSignals that read it: io.csr.illegal (a write to an address with bits [11:10] = 11\nis illegal, while a read of it is not) and io.csr.write (the CSR is really written\nonly if it writes, is valid, is not illegal and no trap is taken)."
+  },
+  {
+   "file": "3-csr-trap/src/main/scala/mycpu/csrtrap/CPU.scala",
+   "line": 329,
+   "exercise": "3.8",
+   "quote": "    exception.bits := PriorityMux(",
+   "prompt": "Why is it written this way and not in a similar way (another operator, width, condition or order)? What would go wrong with the other one?",
+   "answer": "One instruction can match several causes at once, but it must raise only the one\nthe spec ranks first. PriorityMux takes the first true condition, so the list\norder is the priority order.\n\nExample: a failed fetch gives inst = 0, so fetch_fault and illegal are both 1.\nPriorityMux gives cause 1 with mtval = pc. Mux1H would OR them into cause 3\n(breakpoint), and putting illegal first would report cause 2 with mtval 0.\nEither way mcause and mtval are wrong, and the trap tests fail."
+  }
+ ],
+ "answered_at": "2026-12-13T18:17:08+0800"
+}
