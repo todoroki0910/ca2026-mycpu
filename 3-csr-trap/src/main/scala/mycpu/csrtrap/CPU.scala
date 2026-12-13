@@ -198,7 +198,14 @@ class CPU(
   // of this class: whether the WFI at the pc has already waited, and the `mip` its record shows.
   // `csr.io.irq.wake` says that an enabled interrupt is pending (`InterruptRequest`; Privileged
   // spec §3.3.3, "Wait for Interrupt"; handout §T3.3).
-  ?
+  // Over when nothing is left to wait for: the divider, the data port, and for a WFI an
+  // enabled pending interrupt.
+  completes := fetched && execute.io.done && memory.io.done && (!sys.wfi || csr.io.irq.wake)
+
+  // The WFI at the pc waits in the next cycle if it is not over now and no interrupt precedes it.
+  wfi_waiting := fetched && sys.wfi && !completes && !take_interrupt
+  // Keep the mip of the cycle in which the WFI was reached, for its record.
+  when(!wfi_waiting)(wfi_mip := csr.io.mip)
 
   // [CA26: Exercise 3.7] Traps and commit: what an instruction that traps leaves undone
   // Contract: `trap` and `commit` as their comments above say, and `memory.io.enable`, the data
