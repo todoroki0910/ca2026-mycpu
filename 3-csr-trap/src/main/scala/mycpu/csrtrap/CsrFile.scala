@@ -349,7 +349,19 @@ class CsrFile(mtvecReset: Long = 0x80000000L) extends Module {
   // is the one the specification ranks highest; when none can, the cause is not looked at
   // (Privileged spec §3.1.9, "Machine Interrupt Registers", for the condition and the priority
   // order; §3.1.6.1 for the global enable; §3.3.3 for what ends a WFI; handout §T3.3).
-  ?
+  // Pending and enabled interrupts.
+  val pending = mip & mie
+  // Priority by the spec: external, then software, then timer.
+  irq_cause := PriorityMux(
+    Seq(
+      pending(Mei) -> Mei.U(4.W),
+      pending(Msi) -> Msi.U(4.W),
+      true.B       -> Mti.U(4.W)
+    )
+  )
+  // wake ignores the global enable; valid also needs mstatus.MIE.
+  io.irq.wake  := pending.orR
+  io.irq.valid := io.irq.wake && mstatus_mie
   io.irq.cause := irq_cause
 
   // ---- trap return and trap entry (T3-02)
