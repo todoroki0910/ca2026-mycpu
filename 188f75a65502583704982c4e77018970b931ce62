@@ -1,0 +1,35 @@
+{
+ "schema": 2,
+ "student": "P76151238",
+ "email": "mm3619593@gmail.com",
+ "head": "188f75a65502583704982c4e77018970b931ce62",
+ "base": "44d68bb44e1d37f945c2e449e7c925d6aca35850",
+ "upstream": "ddd3c480ef7bfac6c2c27e16811d5a9ae24f64bd",
+ "files": [
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/MemoryAccess.scala",
+  "4-pipeline/src/main/scala/mycpu/pipeline/CPU.scala",
+  "4-pipeline/src/main/scala/mycpu/pipeline/Fetch.scala",
+  "4-pipeline/src/main/scala/mycpu/pipeline/Hazard.scala",
+  "4-pipeline/src/main/scala/mycpu/pipeline/Stage.scala"
+ ],
+ "change_sha256": "12f641847545bf54aacac276d497e46c9bc3ae7e9dcdd6e394a564af07c07048",
+ "questions": [
+  {
+   "file": "4-pipeline/src/main/scala/mycpu/pipeline/Stage.scala",
+   "line": 68,
+   "exercise": "4.1",
+   "quote": "    }.elsewhen(enable) {",
+   "prompt": "What does this line decide, and in which clock cycle does its value matter? Name a signal that reads it.",
+   "answer": "When there is no flush, this line decides whether the stage register takes `next`\nat the clock edge that ends this cycle: enable = 1 loads it (the instruction moves\ninto this stage), enable = 0 keeps the old content (a stall). Its value matters at\nthat edge, so the new content is seen in the next cycle. For the EX/MEM register,\nenable is `mem_free`, and what it stores is read next cycle as `mem.valid` / `mm`,\ne.g. by `completes`."
+  },
+  {
+   "file": "4-pipeline/src/main/scala/mycpu/pipeline/Fetch.scala",
+   "line": 97,
+   "exercise": "4.8",
+   "quote": "    pc          := io.redirect.bits",
+   "prompt": "Why is it written this way and not in a similar way (another operator, width, condition or order)? What would go wrong with the other one?",
+   "answer": "On a redirect the next request must be for the target itself. A request sent in\nthe redirect cycle used the old pc (req.bits depends on registers only), so it is\non the old path and is dropped; the target has not been asked for yet. Inside\nwhen(flush) this assignment also overrides the `pc := pc + 4` of a request fired\nin the same cycle. Written as `io.redirect.bits + 4.U`, the target instruction\nwould be skipped. Written with the `req.fire` increment after it (last connect\nwins), pc would become old pc + 4: the unit would keep fetching the old path and\nnever fetch the target, while expected_pc would label those old words as the target."
+  }
+ ],
+ "answered_at": "2026-12-15T19:21:20+0800"
+}
