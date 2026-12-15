@@ -35,6 +35,7 @@ irqtrap    privileged T3
 irqdiv     privileged T3
 hazards    user     T4
 t4q2       user     T4
+t4q3       user     T4
 perf       privileged T3
 myperf     privileged T3
 vgatest    vga      T5
