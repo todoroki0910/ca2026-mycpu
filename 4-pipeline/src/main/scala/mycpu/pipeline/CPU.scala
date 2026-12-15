@@ -269,7 +269,11 @@ class CPU(
   // that a trap removes from EX (its own interrupt, or an older instruction's exception) leaves
   // no division behind; it is fetched again and divides from the beginning. Mind which signals
   // `kill` may depend on (handout §T4.4).
-  ?
+  // A trap or an mret in MEM removes the instruction in EX: abandon its division
+  val ex_cancel = trap || mret_commit
+  // Run the divider only for an instruction that has no answer yet and is not canceled
+  execute.io.valid    := ex.valid && !div_held && !ex_cancel
+  execute.io.kill     := ex_cancel
   execute.io.pc       := e.pc
   execute.io.decoded  := e.d
   execute.io.m        := e.m
