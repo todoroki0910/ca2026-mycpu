@@ -48,9 +48,9 @@ class MemoryAccess extends Module {
   })
 
   // 0: a byte, 1: a halfword, 2: a word
-  val size   = io.funct3(1, 0)
+  val size = io.funct3(1, 0)
   // 1, 2 or 4
-  val bytes  = (1.U << size)(2, 0)
+  val bytes = (1.U << size)(2, 0)
   // the byte lane of the first byte
   val offset = io.addr(1, 0)
 
@@ -107,9 +107,12 @@ class MemoryAccess extends Module {
   // any sign extension (`TrapRetire` in common/Sim.scala; bootcamp 5.4; handout §T1.4, §T1.5).
   // While it waits for the response the single-cycle CPU stays on the same instruction, so the
   // request holds; without an access the stage is done at once, with one it waits for resp.valid.
-  io.access         := io.enable && (io.load || io.store) && !io.misaligned
-  io.dmem.req.valid := io.access
-  io.done           := !io.access || io.dmem.resp.valid
+  // The instruction has an access to make, whether or not its request is on the port now
+  io.access := (io.load || io.store) && !io.misaligned
+  // Put the request on the port only while the core asks for it
+  io.dmem.req.valid := io.enable && io.access
+  // Without an access the stage is done at once; with one it waits for the response
+  io.done := !io.access || io.dmem.resp.valid
 
   val mask = MuxLookup(size, "hffffffff".U(32.W))(
     Seq(
