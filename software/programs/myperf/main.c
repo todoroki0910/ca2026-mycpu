@@ -118,8 +118,10 @@ int main(void)
     printf(
         "partition: mcycle - minstret %s the sum of events 1, 4, 5, 6, 7, 8\n",
         exact ? "equals" : "differs from");
-    printf("mcycle - minstret = %u, partition = %u\n", (unsigned) (c[0] - c[1]),
-           (unsigned) partition);
+    // "perf:" lines vary with the model: check-model.sh leaves them out of the
+    // comparison
+    printf("perf: mcycle - minstret = %u, partition = %u\n",
+           (unsigned) (c[0] - c[1]), (unsigned) partition);
     CSRW(mcountinhibit, 0);
     return exact ? 0 : 1;
 }
