@@ -464,8 +464,13 @@ class CPU(
   // instruction leaves ID while one that serializes has not committed. The stage registers'
   // `serializing` fields say what EX and MEM hold; an instruction in WB has committed
   // (Privileged spec §2.1 for the order of CSR accesses; handout §T4.5).
-  ?
-  id_issue := head.valid && ex_free && !hazard.io.stall && !serial_wait && !behind_serial && !flush_id_ex
+  // CSR instructions (counters included), mret, wfi and fence.i serialize
+  serializing := sys.csr || sys.mret || sys.wfi || fencei
+  // One of them leaves ID only when EX and MEM are empty: every older one has committed
+  serial_wait := head.valid && serializing && (ex.valid || mem.valid)
+  // Nothing leaves ID while one of them is in EX or MEM
+  behind_serial := (ex.valid && e.serializing) || (mem.valid && mm.serializing)
+  id_issue      := head.valid && ex_free && !hazard.io.stall && !serial_wait && !behind_serial && !flush_id_ex
   // a cycle that ID would lose to serialization anyway is not one lost to a data hazard
   id_bubble := Mux(
     !head.valid,
