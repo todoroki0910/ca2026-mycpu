@@ -164,7 +164,12 @@ class Axi4LiteArbiter extends Module {
   // take it: the slave must then see the same master's request again. `ar_kept` and `ar_owner`
   // are registers for you to keep what that takes (AMBA AXI4-Lite spec §A3.2.1; bootcamp
   // 3.2_interlude (Decoupled); handout §T5.3).
-  ?
+  // A kept grant stays with its master; otherwise high wins and low gets the channel only
+  // when high does not ask
+  ar_low := Mux(ar_kept, ar_owner, !io.high.ar.valid)
+  // The slave saw ARVALID and did not take it: next cycle it must see the same master again
+  ar_kept  := io.slave.ar.valid && !io.slave.ar.ready
+  ar_owner := ar_low
   when(io.slave.ar.fire) {
     r_busy  := true.B
     r_owner := ar_low
@@ -206,7 +211,14 @@ class Axi4LiteArbiter extends Module {
   // happens, and the choice is then open, made from the masters' `AWVALID` as for reads.
   // Otherwise it is the holding write's master. `w_held` and `w_owner` are registers for you to
   // keep that in; `b_due` and `w_free` read them (handout §T5.3).
-  ?
+  // While a write holds the slave its master keeps AW and W; when the slave is free the
+  // choice is open, made from the AWVALIDs as for reads
+  w_low := Mux(w_free, !io.high.aw.valid, w_owner)
+  when(w_free) {
+    // A write starts holding the slave in the cycle its AWVALID shows there
+    w_held  := aw_valid
+    w_owner := w_low
+  }
   io.high.b.valid  := io.slave.b.valid && b_due && !w_owner
   io.low.b.valid   := io.slave.b.valid && b_due && w_owner
   io.high.b.bits   := io.slave.b.bits
