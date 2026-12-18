@@ -271,5 +271,17 @@ class Vga(pixelDiv: Int = 2, pixelShift: Int = 0, mutant: Option[String] = None)
   // takes effect in the cycle with `vblank_start` and at no other time: the other buffer becomes
   // the front buffer, `swap_count` counts it, and the request is forgotten. A request written in
   // that same cycle is not lost: it is still pending afterwards (handout §T5.8).
-  ?
+  // A write of 1 to CTRL.swap asks for a swap
+  val swap_write = ctrl_write && req.bits.wdata(CtrlSwap)
+  // A remembered request takes effect where vblank begins, and at no other time
+  when(vblank_start && swap_pending) {
+    front      := !front
+    swap_count := swap_count + 1.U
+  }
+  // A request written in this cycle stays pending, even in the cycle of a swap
+  when(swap_write) {
+    swap_pending := true.B
+  }.elsewhen(vblank_start) {
+    swap_pending := false.B
+  }
 }
