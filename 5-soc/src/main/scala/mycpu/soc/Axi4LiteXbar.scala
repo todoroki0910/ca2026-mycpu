@@ -84,7 +84,15 @@ class Axi4LiteDecoder(regions: Seq[Region], mutant: Option[String] = None) exten
   // no region (`ar_none`, remembered in `r_none`) is taken at once, reaches no slave, and is
   // answered here, a cycle later at the earliest, with data 0 and the response `unmapped_resp`
   // (AMBA AXI4-Lite spec §A3.4.4; bootcamp 2.3 for `Mux1H`; handout §T5.3).
-  ?
+  // The AR is taken when there is room and its slave takes it; an unmapped AR is taken at once
+  io.master.ar.ready := ar_open && (ar_none || Mux1H(ar_hit, io.slaves.map(_.ar.ready)))
+  // The answer to an unmapped read: data 0 and unmapped_resp
+  val r_decerr = Wire(new Axi4LiteRead)
+  r_decerr.data := 0.U
+  r_decerr.resp := unmapped_resp
+  // R comes from the slave that took the outstanding read, or from here for an unmapped one
+  io.master.r.valid := r_active && (r_none || Mux1H(r_sel, io.slaves.map(_.r.valid)))
+  io.master.r.bits  := Mux(r_none, r_decerr, Mux1H(r_sel, io.slaves.map(_.r.bits)))
 
   // ---- writes: the current write lasts from its first AW or W transfer to its B transfer
   val aw_sent = RegInit(false.B)               // its AW was taken
@@ -118,7 +126,16 @@ class Axi4LiteDecoder(regions: Seq[Region], mutant: Option[String] = None) exten
   // (`b_due`, `w_sel`). A write to an address in no region (`aw_none`, `w_lost`, `w_none`) has
   // its AW and W taken at once, reaches no slave, and is answered here with `unmapped_resp`
   // (AMBA AXI4-Lite spec §A3.3.1 and §A3.4.4; handout §T5.3).
-  ?
+  // AW: taken when there is room and its slave takes it, or at once if unmapped
+  io.master.aw.ready := aw_open && (aw_none || Mux1H(aw_hit, io.slaves.map(_.aw.ready)))
+  // W: also needs its slave known (its AW on offer or already taken)
+  io.master.w.ready := w_open && w_known && (w_lost || Mux1H(w_hit, io.slaves.map(_.w.ready)))
+  // The answer to an unmapped write
+  val b_decerr = Wire(new Axi4LiteWriteResp)
+  b_decerr.resp := unmapped_resp
+  // B once both AW and W are done, from the slave of the write or from here
+  io.master.b.valid := b_due && (w_none || Mux1H(w_sel, io.slaves.map(_.b.valid)))
+  io.master.b.bits  := Mux(w_none, b_decerr, Mux1H(w_sel, io.slaves.map(_.b.bits)))
 }
 
 /** Two masters to one slave, with a fixed priority: `io.high` before `io.low` (the crossbar
