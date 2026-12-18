@@ -1,0 +1,35 @@
+{
+ "schema": 2,
+ "student": "P76151238",
+ "email": "mm3619593@gmail.com",
+ "head": "f814a2ee1d9923e8e137773c41889ac85a264dc2",
+ "base": "188f75a65502583704982c4e77018970b931ce62",
+ "upstream": "ddd3c480ef7bfac6c2c27e16811d5a9ae24f64bd",
+ "files": [
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteChecker.scala",
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteMaster.scala",
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteSlave.scala",
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteXbar.scala",
+  "5-soc/src/main/scala/mycpu/soc/Vga.scala"
+ ],
+ "change_sha256": "f34155442458abe31bdcbcbcaeec9beb020d4808a255d82673e4366c2e6f1f99",
+ "questions": [
+  {
+   "file": "5-soc/src/main/scala/mycpu/soc/Axi4LiteMaster.scala",
+   "line": 116,
+   "exercise": "5.1",
+   "quote": "  io.axi.aw.valid := live && (start_write || aw_wait)",
+   "prompt": "What does this line decide, and in which clock cycle does its value matter? Name a signal that reads it.",
+   "answer": "It decides whether AWVALID is high in this cycle: when a write starts now (start_write)\nor an earlier AW has not been taken yet (aw_wait), and never during reset (live). It is\ncombinational, so its value matters in the same cycle: together with AWREADY it decides\nwhether the AW transfer happens in this cycle. It also sets the next value of aw_wait, so\nAWVALID stays high in the following cycles until AWREADY comes. It is read by aw_wait\n(aw_wait := io.axi.aw.valid && !io.axi.aw.ready) and by the Decoder's io.master.aw.valid,\nwhich passes it on as slaves(k).aw.valid."
+  },
+  {
+   "file": "5-soc/src/main/scala/mycpu/soc/Vga.scala",
+   "line": 182,
+   "exercise": "5.6",
+   "quote": "    }.otherwise {",
+   "prompt": "What does this line decide, and in which clock cycle does its value matter? Name a signal that reads it.",
+   "answer": "It decides that, in a tick cycle where h is not at the end of the line (h != 799), h\nsteps by one and v stays. h is a register, so the new value is written at the clock edge\nthat ends this tick cycle and is seen from the next cycle on. It is read by h_active\n(h < 640), hsync, and the framebuffer address of 5.7."
+  }
+ ],
+ "answered_at": "2026-12-18T17:14:55+0800"
+}
